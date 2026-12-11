@@ -1,0 +1,85 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
+
+{% macro status_badge(s) %}<span class="badge b-{{ s }}">{{ STATUS_LABELS[s] }}</span>{% endmacro %}
+{% macro severity_badge(s) %}<span class="badge s-{{ s }}">{{ SEVERITY_LABELS[s] }}</span>{% endmacro %}
+
+{% macro progress(status) %}
+  {% set order = ['submitted','under_review','assigned','in_progress','resolved'] %}
+  {% set idx = order.index(status) if status in order else (4 if status == 'closed' else -1) %}
+  <div class="progress" title="{{ STATUS_LABELS[status] }}">
+    {% for s in order %}<span class="{{ 'on' if loop.index0 <= idx }}"></span>{% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro pager(result) %}
+  {% if result.pages > 1 %}
+  <div class="pager">
+    {% if result.page > 1 %}<a href="{{ url_with(page=result.page - 1) }}">&laquo; Prev</a>{% endif %}
+    {% for p in range(1, result.pages + 1) %}
+      {% if p == result.page %}<span class="cur">{{ p }}</span>
+      {% elif p == 1 or p == result.pages or (p - result.page)|abs <= 2 %}<a href="{{ url_with(page=p) }}">{{ p }}</a>
+      {% elif (p - result.page)|abs == 3 %}<span>&hellip;</span>{% endif %}
+    {% endfor %}
+    {% if result.page < result.pages %}<a href="{{ url_with(page=result.page + 1) }}">Next &raquo;</a>{% endif %}
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro report_card(r, voted=false, show_votes=true) %}
+<article class="card rcard {{ 'emergency' if r.is_emergency }}">
+  <div class="flex between">
+    <span>{{ r.category_icon or '📌' }} <span class="muted small">{{ r.category_name or 'Other' }}</span></span>
+    <span>{{ status_badge(r.status) }} {{ severity_badge(r.severity) }}</span>
+  </div>
+  <h3><a href="{{ url_for('report_detail', report_id=r.id) }}">{{ r.title }}</a></h3>
+  <p class="muted small" style="margin:0">{{ r.description[:140] }}{% if r.description|length > 140 %}&hellip;{% endif %}</p>
+  <div class="meta">
+    <span>&#128205; {{ r.village or r.location_text or '-' }}{% if r.county_name %}, {{ r.county_name }}{% endif %}</span>
+    <span>{{ r.created_at|timeago }}</span>
+    <span>{{ r.tracking_code }}</span>
+  </div>
+  {% if show_votes %}
+  <div class="flex between">
+    <form method="post" action="{{ url_for('toggle_upvote', report_id=r.id) }}" class="upvote-form">
+      {{ csrf() }}
+      <button class="btn sm {{ 'secondary' if not voted else '' }}" {{ 'disabled' if not current_user }}>&#9650; <span class="n">{{ r.upvotes }}</span> support</button>
+    </form>
+    <a class="small" href="{{ url_for('report_detail', report_id=r.id) }}">View details &rarr;</a>
+  </div>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{% macro filter_bar(counties, categories, show_assign=false, show_dept=false, departments=[]) %}
+<form method="get" class="card mb">
+  <div class="filters">
+    <div><label>Search</label><input type="text" name="q" value="{{ request.args.get('q','') }}" placeholder="Title, village, code..."></div>
+    <div><label>County</label><select name="county"><option value="">All</option>
+      {% for c in counties %}<option value="{{ c.id }}" {{ 'selected' if request.args.get('county') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div><label>Category</label><select name="category"><option value="">All</option>
+      {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if request.args.get('category') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div><label>Status</label><select name="status"><option value="">All</option><option value="open" {{ 'selected' if request.args.get('status') == 'open' }}>Any open</option>
+      {% for k, v in STATUSES %}<option value="{{ k }}" {{ 'selected' if request.args.get('status') == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Severity</label><select name="severity"><option value="">All</option>
+      {% for k, v in SEVERITIES %}<option value="{{ k }}" {{ 'selected' if request.args.get('severity') == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Village / area</label><input type="text" name="village" value="{{ request.args.get('village','') }}"></div>
+    {% if show_dept %}<div><label>Department</label><select name="department"><option value="">All</option>
+      {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if request.args.get('department') == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>{% endif %}
+    {% if show_assign %}<div><label>Assignment</label><select name="assigned"><option value="">Anyone</option>
+      <option value="me" {{ 'selected' if request.args.get('assigned') == 'me' }}>Assigned to me</option>
+      <option value="none" {{ 'selected' if request.args.get('assigned') == 'none' }}>Unassigned</option></select></div>{% endif %}
+    <div><label>From</label><input type="date" name="date_from" value="{{ request.args.get('date_from','') }}"></div>
+    <div><label>To</label><input type="date" name="date_to" value="{{ request.args.get('date_to','') }}"></div>
+    <div><label>Sort</label><select name="sort">
+      {% for k, v in [('recent','Newest'),('oldest','Oldest'),('popular','Most supported'),('severity','Most severe'),('due','Deadline'),('updated','Recently updated')] %}
+      <option value="{{ k }}" {{ 'selected' if request.args.get('sort') == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="flex"><button class="btn">Filter</button><a class="btn secondary" href="{{ request.path }}">Reset</a></div>
+  </div>
+  {% if show_assign %}
+  <div class="flex mt small">
+    <label class="checkbox"><input type="checkbox" name="overdue" value="1" {{ 'checked' if request.args.get('overdue') }}> Overdue only</label>
+    <label class="checkbox"><input type="checkbox" name="emergency" value="1" {{ 'checked' if request.args.get('emergency') }}> Emergencies only</label>
+  </div>
+  {% endif %}
+</form>
+{% endmacro %}

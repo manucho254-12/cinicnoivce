@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status_badge with context %}
+{% block title %}Moderation{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Moderation</h1><a class="btn secondary sm" href="{{ url_for('admin_dashboard') }}">&larr; Admin</a></div>
+{% macro rowform(r, actions) %}
+<tr><td><a href="{{ url_for('report_detail', report_id=r.id) }}">{{ r.title }}</a><br><span class="muted small">{{ r.tracking_code }} &middot; IP {{ r.ip }} &middot; {{ r.created_at|timeago }}</span></td>
+  <td>{{ status_badge(r.status) }}</td>
+  <td><form method="post" class="flex" data-confirm="Are you sure?">{{ csrf() }}<input type="hidden" name="report_id" value="{{ r.id }}">
+    {% for a, label, cls in actions %}<button class="btn sm {{ cls }}" name="action" value="{{ a }}">{{ label }}</button>{% endfor %}</form></td></tr>
+{% endmacro %}
+<div class="card mb"><h3>Possible spam (5+ reports from one IP)</h3><div class="table-wrap"><table><tbody>
+  {% for r in flagged %}{{ rowform(r, [('hide','Hide','warn'),('delete','Delete','danger')]) }}{% else %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card mb"><h3>Hidden reports</h3><div class="table-wrap"><table><tbody>
+  {% for r in hidden %}{{ rowform(r, [('unhide','Restore','success'),('delete','Delete','danger')]) }}{% else %}<tr><td class="muted">None.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><h3>Latest comments</h3>
+  {% for c in comments %}<div class="comment small"><strong>{{ c.full_name }}</strong> on <a href="{{ url_for('report_detail', report_id=c.report_id) }}">{{ c.title }}</a> {% if c.is_hidden %}<span class="badge">hidden</span>{% endif %}<br>{{ c.body }}
+    {% if not c.is_hidden %}<form method="post" action="{{ url_for('hide_comment', comment_id=c.id) }}" style="display:inline">{{ csrf() }}<button class="btn sm secondary">Remove</button></form>{% endif %}</div>
+  {% else %}<p class="muted">No comments.</p>{% endfor %}</div>
+{% endblock %}

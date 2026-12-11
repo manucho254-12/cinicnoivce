@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, severity_badge, progress with context %}
+{% block title %}{{ report.tracking_code }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px;margin:auto">
+  <div class="flex between"><h1 style="margin:0">{{ report.title }}</h1>{{ status_badge(report.status) }}</div>
+  <p class="muted small">{{ report.tracking_code }} &middot; {{ report.category_name }} &middot; {{ report.village or report.location_text }}{% if report.county_name %}, {{ report.county_name }}{% endif %} &middot; filed {{ report.created_at|dt }}</p>
+  {{ progress(report.status) }}
+  <p>{{ report.description|nl2br }}</p>
+  <p class="small"><strong>Handled by:</strong> {{ report.department_name or 'Awaiting routing' }}{% if report.assignee_name %} &middot; Officer: {{ report.assignee_name }}{% endif %}
+    {% if report.due_at and report.status in ['submitted','under_review','assigned','in_progress'] %} &middot; Target: {{ report.due_at|dt }}{% endif %}</p>
+  {% if media %}<div class="gallery mb">{% for m in media %}<a href="{{ url_for('uploaded_file', filename=m.filename) }}" target="_blank"><img src="{{ url_for('uploaded_file', filename=m.filename) }}" alt="Photo"></a>{% endfor %}</div>{% endif %}
+  <h3>Progress</h3>
+  <ul class="timeline">
+    {% for u in updates %}<li><strong>{{ STATUS_LABELS.get(u.new_status, 'Update') }}</strong>
+      <div class="when">{{ u.created_at|dt }}{% if u.author and u.author_role != 'citizen' %} &middot; {{ u.author }}{% endif %}</div>
+      {% if u.message %}<div>{{ u.message|nl2br }}</div>{% endif %}</li>{% endfor %}
+  </ul>
+  {% if report.rating %}<p class="small">Citizen rating: {{ '★' * report.rating }}{{ '☆' * (5 - report.rating) }}</p>{% endif %}
+</div>
+{% endblock %}

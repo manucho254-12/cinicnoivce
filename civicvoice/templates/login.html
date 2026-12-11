@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="card" style="max-width:440px;margin:auto">
+  <h1>Log in</h1>
+  <form method="post">{{ csrf() }}<input type="hidden" name="next" value="{{ request.args.get('next','') }}">
+    <div class="field"><label>Email</label><input type="email" name="email" required autofocus></div>
+    <div class="field"><label>Password</label><input type="password" name="password" required></div>
+    <label class="checkbox mb"><input type="checkbox" name="remember" value="1"> Keep me logged in</label>
+    <button class="btn block">Log in</button>
+  </form>
+  <p class="small mt"><a href="{{ url_for('forgot_password') }}">Forgot password?</a> &middot; New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+  <p class="small muted">Demo accounts: admin@civicvoice.local / Admin@1234, officer@civicvoice.local / Officer@1234, citizen@civicvoice.local / Citizen@1234 (remove them before going live).</p>
+</div>
+{% endblock %}

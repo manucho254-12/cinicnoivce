@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px;margin:auto">
+  <h1>Create your account</h1>
+  <form method="post">{{ csrf() }}
+    <div class="field"><label>Full name</label><input type="text" name="full_name" required maxlength="120" value="{{ form.get('full_name','') }}"></div>
+    <div class="grid g2">
+      <div class="field"><label>Email</label><input type="email" name="email" required value="{{ form.get('email','') }}"></div>
+      <div class="field"><label>Phone</label><input type="tel" name="phone" value="{{ form.get('phone','') }}"></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>County</label><select name="county_id"><option value="">Choose...</option>
+        {% for c in counties %}<option value="{{ c.id }}" {{ 'selected' if form.get('county_id') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Village / estate</label><input type="text" name="village" value="{{ form.get('village','') }}"></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>Password</label><input type="password" name="password" required minlength="8"><div class="hint">8+ characters, letters and numbers.</div></div>
+      <div class="field"><label>Confirm password</label><input type="password" name="confirm_password" required></div>
+    </div>
+    <button class="btn block">Sign up</button>
+  </form>
+  <p class="small mt">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+</div>
+{% endblock %}

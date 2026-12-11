@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status_badge, severity_badge, filter_bar, pager with context %}
+{% block title %}Report queue{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Report queue</h1>
+  <a class="btn secondary" href="{{ url_for('officer_export', **request.args) }}">Export CSV</a></div>
+{{ filter_bar(counties, categories, show_assign=true, show_dept=true, departments=departments) }}
+<form method="post" action="{{ url_for('officer_bulk') }}">{{ csrf() }}
+  <div class="flex mb"><select name="bulk_action" style="width:auto"><option value="">Bulk action...</option>
+    <option value="claim">Assign to me</option><option value="review">Mark under review</option><option value="urgent">Raise to urgent</option></select>
+    <button class="btn sm">Apply to selected</button><span class="muted small">{{ result.total }} report(s)</span></div>
+  <div class="card table-wrap"><table>
+    <thead><tr><th><input type="checkbox" id="selectAll"></th><th>Report</th><th>Location</th><th>Status</th><th>Officer</th><th>Due</th><th>&#9650;</th></tr></thead>
+    <tbody>
+    {% for r in result['items'] %}
+    <tr><td><input type="checkbox" name="ids" value="{{ r.id }}"></td>
+      <td><a href="{{ url_for('report_detail', report_id=r.id) }}"><strong>{{ r.title }}</strong></a>
+        {% if r.is_emergency %}<span class="badge b-urgent">EMERGENCY</span>{% elif r.priority == 'urgent' %}<span class="badge b-urgent">URGENT</span>{% endif %}<br>
+        <span class="muted small">{{ r.category_icon }} {{ r.category_name }} &middot; {{ r.tracking_code }} &middot; {{ r.created_at|timeago }}</span></td>
+      <td class="small">{{ r.village or r.location_text }}<br><span class="muted">{{ r.county_name }}</span></td>
+      <td>{{ status_badge(r.status) }}<br>{{ severity_badge(r.severity) }}</td>
+      <td class="small">{{ r.assignee_name or '-' }}</td>
+      <td class="small">{% if r.due_at %}{{ r.due_at|dt('%d %b %H:%M') }}{% if r.due_at < now and r.status in ['submitted','under_review','assigned','in_progress'] %}<br><span class="badge b-overdue">overdue</span>{% endif %}{% else %}-{% endif %}</td>
+      <td>{{ r.upvotes }}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No reports match.</td></tr>{% endfor %}
+    </tbody></table></div>
+</form>
+{{ pager(result) }}
+{% endblock %}

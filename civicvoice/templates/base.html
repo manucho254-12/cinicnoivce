@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ site_name }}{% endblock %} | {{ site_name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script>try{var t=localStorage.getItem("cv-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body>
+{% from "_macros.html" import csrf with context %}
+<header class="nav" id="nav">
+  <div class="container">
+    <a class="brand" href="{{ url_for('index') }}"><span>CV</span> {{ site_name }}</a>
+    <button class="btn secondary sm menu-btn" id="menuBtn" type="button" aria-label="Menu">&#9776; Menu</button>
+    <nav class="nav-links">
+      <a href="{{ url_for('report_new') }}" class="{{ 'active' if request.endpoint == 'report_new' }}">Report a problem</a>
+      <a href="{{ url_for('reports_list') }}" class="{{ 'active' if request.endpoint == 'reports_list' }}">Community reports</a>
+      <a href="{{ url_for('track') }}">Track</a>
+      <a href="{{ url_for('hotspots') }}">Hotspots</a>
+      <a href="{{ url_for('emergency') }}">Emergency</a>
+      {% if current_user %}
+        {% if current_user.role == 'admin' %}<a href="{{ url_for('admin_dashboard') }}">Admin</a><a href="{{ url_for('officer_queue') }}">Queue</a>
+        {% elif current_user.role == 'authority' %}<a href="{{ url_for('officer_dashboard') }}">Officer desk</a><a href="{{ url_for('officer_queue') }}">Queue</a>
+        {% else %}<a href="{{ url_for('dashboard') }}">My reports</a>{% endif %}
+      {% endif %}
+    </nav>
+    <div class="nav-right">
+      <button class="btn secondary sm" id="themeBtn" type="button" title="Switch light/dark mode">&#9680;</button>
+      {% if current_user %}
+        <a class="bell" href="{{ url_for('notifications_page') }}" title="Notifications">&#128276;{% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>
+        <a href="{{ url_for('profile') }}" class="small">{{ current_user.full_name.split(' ')[0] }}</a>
+        <form method="post" action="{{ url_for('logout') }}">{{ csrf() }}<button class="btn secondary sm">Log out</button></form>
+      {% else %}
+        <a class="btn secondary sm" href="{{ url_for('login') }}">Log in</a>
+        <a class="btn sm" href="{{ url_for('register') }}">Sign up</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+<main>
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flashes">
+        {% for cat, msg in messages %}<div class="alert alert-{{ cat }}"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">&times;</button></div>{% endfor %}
+      </div>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+<footer>
+  <div class="container flex between">
+    <span>&copy; {{ now.year }} {{ site_name }}. {{ footer_note }}</span>
+    <span>Emergency? Call <strong>999</strong> or <strong>112</strong>. <a href="{{ url_for('about') }}">About</a></span>
+  </div>
+</footer>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

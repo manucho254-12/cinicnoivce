@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, pager with context %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Notifications</h1>
+  <form method="post" action="{{ url_for('notifications_read') }}">{{ csrf() }}<button class="btn secondary sm">Mark all as read</button></form></div>
+<div class="card">
+  {% for n in result['items'] %}
+  <form method="post" action="{{ url_for('notifications_read') }}" class="comment" style="opacity:{{ '.65' if n.is_read else '1' }}">{{ csrf() }}
+    <input type="hidden" name="id" value="{{ n.id }}">
+    <strong>{{ '' if n.is_read else '● ' }}{{ n.title }}</strong> <span class="muted small">&middot; {{ n.created_at|timeago }}</span>
+    {% if n.body %}<div class="small">{{ n.body }}</div>{% endif %}
+    <button class="btn sm secondary mt">{{ 'Open' if n.link else 'Mark read' }}</button>
+  </form>
+  {% else %}<p class="muted">You have no notifications.</p>{% endfor %}
+</div>
+{{ pager(result) }}
+{% endblock %}

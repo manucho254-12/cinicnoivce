@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import report_card, filter_bar, pager with context %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<div class="flex between"><h1>My reports</h1><a class="btn" href="{{ url_for('report_new') }}">+ New report</a></div>
+{% for a in announcements %}<div class="card announce {{ a.level }} mb"><strong>{{ a.title }}</strong><div class="small">{{ a.body|nl2br }}</div></div>{% endfor %}
+{% if awaiting %}<div class="alert alert-info mb"><span>{{ awaiting|length }} of your reports were marked resolved - please confirm if the problem is fixed:
+  {% for r in awaiting %}<a href="{{ url_for('report_detail', report_id=r.id) }}">{{ r.title }}</a>{{ ', ' if not loop.last }}{% endfor %}</span></div>{% endif %}
+<div class="grid g4 mb">
+  <div class="card stat"><div class="n">{{ total }}</div><div class="l">Total reports</div></div>
+  <div class="card stat"><div class="n">{{ (counts.get('submitted',0) + counts.get('under_review',0)) }}</div><div class="l">Waiting for review</div></div>
+  <div class="card stat"><div class="n">{{ (counts.get('assigned',0) + counts.get('in_progress',0)) }}</div><div class="l">Being worked on</div></div>
+  <div class="card stat"><div class="n">{{ (counts.get('resolved',0) + counts.get('closed',0)) }}</div><div class="l">Resolved</div></div>
+</div>
+<div class="sidebar-layout">
+  <div>
+    {{ filter_bar(counties, categories) }}
+    <div class="grid g2">{% for r in result['items'] %}{{ report_card(r, show_votes=false) }}{% else %}<p class="muted">You have not filed any reports yet. <a href="{{ url_for('report_new') }}">Report a problem</a>.</p>{% endfor %}</div>
+    {{ pager(result) }}
+  </div>
+  <aside>
+    <div class="card mb"><h3>Recent notifications</h3>
+      {% for n in notifications %}<p class="small" style="margin:.3rem 0"><strong>{{ n.title }}</strong><br><span class="muted">{{ n.created_at|timeago }}</span></p>{% else %}<p class="muted small">Nothing new.</p>{% endfor %}
+      <a class="small" href="{{ url_for('notifications_page') }}">See all &rarr;</a></div>
+    <div class="card"><h3>Reports I follow</h3>
+      {% for r in followed %}<p class="small" style="margin:.3rem 0"><a href="{{ url_for('report_detail', report_id=r.id) }}">{{ r.title }}</a><br><span class="muted">{{ STATUS_LABELS[r.status] }}</span></p>{% else %}<p class="muted small">Follow community reports to get their updates here.</p>{% endfor %}</div>
+  </aside>
+</div>
+{% endblock %}

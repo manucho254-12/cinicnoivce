@@ -1,0 +1,9 @@
+<div class="field"><label>Full name</label><input type="text" name="full_name" required value="{{ form_user.full_name if form_user else '' }}"></div>
+<div class="field"><label>Email</label><input type="email" name="email" required value="{{ form_user.email if form_user else '' }}"></div>
+<div class="field"><label>Phone</label><input type="text" name="phone" value="{{ (form_user.phone or '') if form_user else '' }}"></div>
+<div class="field"><label>Role</label><select name="role">{% for k, v in [('citizen','Citizen'),('authority','Authority officer'),('admin','Administrator')] %}
+  <option value="{{ k }}" {{ 'selected' if form_user and form_user.role == k }}>{{ v }}</option>{% endfor %}</select></div>
+<div class="field"><label>County (officers: limits what they see)</label><select name="county_id"><option value="">All / none</option>
+  {% for c in counties %}<option value="{{ c.id }}" {{ 'selected' if form_user and form_user.county_id == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Department (officers)</label><select name="department_id"><option value="">All / none</option>
+  {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if form_user and form_user.department_id == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>

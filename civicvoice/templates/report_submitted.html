@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Report received{% endblock %}
+{% block content %}
+<div class="card center" style="max-width:640px;margin:auto">
+  <h1>&#9989; Report received</h1>
+  <p>Your report <strong>{{ report.title }}</strong> was sent to <strong>{{ report.department_name or 'the county office' }}</strong>{% if report.county_name %} in {{ report.county_name }}{% endif %}.</p>
+  <p class="muted">Your tracking code (save it!):</p>
+  <div class="code-box">{{ report.tracking_code }}</div>
+  <p class="small muted mt">Expected response by {{ report.due_at|dt }}.</p>
+  {% if contacts %}<div class="alert alert-warning mt" style="display:block"><strong>This looks like an emergency.</strong> Call now:
+    {% for c in contacts %}<div>{{ c.name }}: <strong>{{ c.phone }}</strong></div>{% endfor %}</div>{% endif %}
+  <div class="flex mt" style="justify-content:center">
+    <a class="btn" href="{{ url_for('track_result', code=report.tracking_code) }}">Track this report</a>
+    {% if current_user %}<a class="btn secondary" href="{{ url_for('report_detail', report_id=report.id) }}">Open it</a>{% endif %}
+    <a class="btn secondary" href="{{ url_for('report_new') }}">Report another</a>
+  </div>
+</div>
+{% endblock %}

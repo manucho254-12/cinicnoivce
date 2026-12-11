@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import report_card with context %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>{{ site_tagline }}</h1>
+  <p>See a broken road, no water, insecurity or corruption in your village or county? Report it to the right authority in minutes - no account needed - and follow it until it is fixed.</p>
+  <div class="flex mt">
+    <a class="btn lg" style="background:var(--accent);color:#1c2430" href="{{ url_for('report_new') }}">Report a problem</a>
+    <a class="btn secondary lg" href="{{ url_for('track') }}">Track a report</a>
+  </div>
+</section>
+
+{% for a in announcements %}
+<div class="card announce {{ a.level }} mb"><strong>{{ a.title }}</strong>{% if a.county_name %} <span class="badge">{{ a.county_name }}</span>{% endif %}
+  <div class="small">{{ a.body|nl2br }}</div></div>
+{% endfor %}
+
+<div class="grid g4 mb">
+  <div class="card stat"><div class="n">{{ stats.total }}</div><div class="l">Reports received</div></div>
+  <div class="card stat"><div class="n">{{ stats.resolved }}</div><div class="l">Resolved</div></div>
+  <div class="card stat"><div class="n">{{ stats.open }}</div><div class="l">Open right now</div></div>
+  <div class="card stat"><div class="n">{{ stats.avg_days if stats.avg_days is not none else '-' }}</div><div class="l">Average days to resolve</div></div>
+</div>
+
+<h2>What do you want to report?</h2>
+<div class="cat-grid mb">
+  {% for c in categories %}<a class="cat" href="{{ url_for('report_new', category=c.id) }}"><span class="ic">{{ c.icon }}</span>{{ c.name }}</a>{% endfor %}
+</div>
+
+<h2>How it works</h2>
+<div class="grid g4 mb">
+  <div class="card"><h3>1. Report</h3><p class="muted small">Describe the problem, add photos and your location.</p></div>
+  <div class="card"><h3>2. Routed</h3><p class="muted small">It goes to the department and officers covering your county.</p></div>
+  <div class="card"><h3>3. Track</h3><p class="muted small">Follow every update with your tracking code.</p></div>
+  <div class="card"><h3>4. Confirm</h3><p class="muted small">Rate the fix, or re-open the report if it is not solved.</p></div>
+</div>
+
+<div class="grid g2">
+  <section><h2>Latest reports</h2><div class="grid">{% for r in recent %}{{ report_card(r, show_votes=false) }}{% else %}<p class="muted">No public reports yet.</p>{% endfor %}</div></section>
+  <section><h2>Most supported open issues</h2><div class="grid">{% for r in popular %}{{ report_card(r, show_votes=false) }}{% else %}<p class="muted">Nothing yet.</p>{% endfor %}</div></section>
+</div>
+{% endblock %}

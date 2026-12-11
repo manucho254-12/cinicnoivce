@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager with context %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Audit log</h1><a class="btn secondary sm" href="{{ url_for('admin_dashboard') }}">&larr; Admin</a></div>
+<form method="get" class="flex mb"><input type="text" name="action" placeholder="Filter by action (e.g. report_updated)" value="{{ request.args.get('action','') }}" style="max-width:320px"><button class="btn">Filter</button></form>
+<div class="card table-wrap"><table>
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th><th>IP</th></tr></thead>
+  <tbody>{% for a in result['items'] %}<tr><td class="small">{{ a.created_at|dt }}</td><td>{{ a.full_name or 'system / guest' }}</td>
+    <td><code>{{ a.action }}</code></td><td class="small">{{ a.entity or '' }}{{ ' #' ~ a.entity_id if a.entity_id }} {{ a.details or '' }}</td><td class="small">{{ a.ip }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No entries.</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(result) }}
+{% endblock %}

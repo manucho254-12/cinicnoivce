@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% macro input(f, row) %}
+  {% set key, label, kind, required = f %}
+  {% set val = row[key] if row else '' %}
+  <div class="field"><label>{{ label }}{{ ' *' if required }}</label>
+  {% if kind == 'check' %}<label class="checkbox"><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if (val if row else key == 'is_active') }}> Yes</label>
+  {% elif kind == 'textarea' %}<textarea name="{{ key }}" style="min-height:80px">{{ val or '' }}</textarea>
+  {% elif kind == 'number' %}<input type="number" name="{{ key }}" value="{{ val if val != '' else (72 if key == 'sla_hours' else 0) }}">
+  {% elif kind == 'dept' %}<select name="{{ key }}"><option value="">None</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if val == d.id }}>{{ d.name }}</option>{% endfor %}</select>
+  {% elif kind == 'county' %}<select name="{{ key }}"><option value="">None</option>{% for c in counties %}<option value="{{ c.id }}" {{ 'selected' if val == c.id }}>{{ c.name }}</option>{% endfor %}</select>
+  {% elif kind == 'level' %}<select name="{{ key }}">{% for l in ['info','warning','alert'] %}<option value="{{ l }}" {{ 'selected' if val == l }}>{{ l|capitalize }}</option>{% endfor %}</select>
+  {% else %}<input type="{{ 'email' if kind == 'email' else 'text' }}" name="{{ key }}" value="{{ val or '' }}" {{ 'required' if required }}>{% endif %}</div>
+{% endmacro %}
+{% block content %}
+<div class="flex between"><h1>{{ cfg.title }}</h1><a class="btn secondary sm" href="{{ url_for('admin_dashboard') }}">&larr; Admin</a></div>
+<div class="flex mb">{% for k, t in tables.items() %}<a class="btn sm {{ '' if k == entity else 'secondary' }}" href="{{ url_for('admin_manage', entity=k) }}">{{ t.title }}</a>{% endfor %}</div>
+<details class="card mb"><summary>+ Add new</summary>
+  <form method="post" class="mt">{{ csrf() }}<input type="hidden" name="action" value="save">
+    <div class="grid g2">{% for f in cfg.fields %}{{ input(f, none) }}{% endfor %}</div>
+    <button class="btn">Add</button></form></details>
+<div class="card table-wrap"><table>
+  <thead><tr><th>#</th>{% for f in cfg.fields %}<th>{{ f[1] }}</th>{% endfor %}<th></th></tr></thead>
+  <tbody>{% for row in rows %}<tr><td>{{ row.id }}</td>
+    {% for f in cfg.fields %}<td class="small">
+      {% if f[2] == 'check' %}{{ 'Yes' if row[f[0]] else 'No' }}
+      {% elif f[2] == 'dept' %}{% for d in departments if d.id == row[f[0]] %}{{ d.name }}{% else %}-{% endfor %}
+      {% elif f[2] == 'county' %}{% for c in counties if c.id == row[f[0]] %}{{ c.name }}{% else %}-{% endfor %}
+      {% else %}{{ (row[f[0]] or '-')|string|truncate(70) }}{% endif %}</td>{% endfor %}
+    <td><details><summary class="small">Edit</summary>
+      <form method="post" style="min-width:260px">{{ csrf() }}<input type="hidden" name="id" value="{{ row.id }}"><input type="hidden" name="action" value="save">
+        {% for f in cfg.fields %}{{ input(f, row) }}{% endfor %}<button class="btn sm">Save</button></form>
+      <form method="post" class="mt" data-confirm="Delete this entry?">{{ csrf() }}<input type="hidden" name="id" value="{{ row.id }}"><input type="hidden" name="action" value="delete"><button class="btn sm danger">Delete</button></form>
+    </details></td></tr>
+  {% else %}<tr><td colspan="{{ cfg.fields|length + 2 }}" class="muted">Nothing yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

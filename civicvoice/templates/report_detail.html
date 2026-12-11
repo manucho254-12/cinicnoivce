@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status_badge, severity_badge, progress with context %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block content %}
+<div class="sidebar-layout">
+<div>
+  <div class="card mb">
+    <div class="flex between">
+      <span>{{ report.category_icon }} <span class="muted">{{ report.category_name }}</span></span>
+      <span>{{ status_badge(report.status) }} {{ severity_badge(report.severity) }}
+        {% if report.priority == 'urgent' %}<span class="badge b-urgent">URGENT</span>{% endif %}
+        {% if overdue %}<span class="badge b-overdue">OVERDUE</span>{% endif %}
+        {% if report.is_hidden %}<span class="badge">HIDDEN</span>{% endif %}
+        {% if not report.is_public %}<span class="badge">PRIVATE</span>{% endif %}</span>
+    </div>
+    <h1 style="margin-top:.5rem">{{ report.title }}</h1>
+    {{ progress(report.status) }}
+    <p>{{ report.description|nl2br }}</p>
+    <div class="grid g2 small muted">
+      <div>&#128205; {{ report.village or '-' }}{% if report.county_name %}, {{ report.county_name }}{% endif %}<br>{{ report.location_text or '' }}</div>
+      <div>Code: <strong>{{ report.tracking_code }}</strong><br>Filed {{ report.created_at|dt }} ({{ report.created_at|timeago }})</div>
+    </div>
+    {% if report.latitude %}<p class="small"><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat={{ report.latitude }}&mlon={{ report.longitude }}#map=17/{{ report.latitude }}/{{ report.longitude }}">View on map &rarr;</a></p>{% endif %}
+    {% if media %}<div class="gallery mt">{% for m in media %}<a href="{{ url_for('uploaded_file', filename=m.filename) }}" target="_blank" title="{{ 'Resolution photo' if m.kind == 'resolution' else 'Evidence' }}"><img src="{{ url_for('uploaded_file', filename=m.filename) }}" alt="Photo"></a>{% endfor %}</div>{% endif %}
+    <div class="flex mt">
+      {% if current_user %}
+      <form method="post" action="{{ url_for('toggle_upvote', report_id=report.id) }}" class="upvote-form">{{ csrf() }}
+        <button class="btn sm {{ '' if voted else 'secondary' }}">&#9650; <span class="n">{{ report.upvotes }}</span> support</button></form>
+      <form method="post" action="{{ url_for('toggle_follow', report_id=report.id) }}">{{ csrf() }}
+        <button class="btn sm secondary">{{ 'Unfollow' if following else 'Follow updates' }} ({{ followers }})</button></form>
+      {% else %}<span class="muted small">{{ report.upvotes }} supporters &middot; <a href="{{ url_for('login', next=request.path) }}">log in</a> to support or follow</span>{% endif %}
+      {% if owner and report.status == 'submitted' %}
+      <form method="post" action="{{ url_for('withdraw_report', report_id=report.id) }}" data-confirm="Withdraw this report?">{{ csrf() }}<button class="btn sm danger">Withdraw</button></form>{% endif %}
+    </div>
+  </div>
+
+  {% if owner and report.status in ['resolved','closed'] and not report.rating %}
+  <div class="card mb"><h3>Was your problem solved?</h3>
+    <form method="post" action="{{ url_for('submit_feedback', report_id=report.id) }}">{{ csrf() }}
+      <div class="stars mb">{% for i in [5,4,3,2,1] %}<input type="radio" id="st{{ i }}" name="rating" value="{{ i }}"><label for="st{{ i }}" title="{{ i }} stars">&#9733;</label>{% endfor %}</div>
+      <div class="field"><textarea name="comment" style="min-height:70px" maxlength="500" placeholder="Comment (required if you re-open)"></textarea></div>
+      <div class="flex"><button class="btn success" name="action" value="rate">Confirm fixed &amp; rate</button>
+        <button class="btn danger" name="action" value="reopen">Not solved - re-open</button></div>
+    </form></div>
+  {% elif report.rating %}<div class="card mb small">Citizen rating: <strong>{{ '★' * report.rating }}{{ '☆' * (5 - report.rating) }}</strong>{% if report.rating_comment %} - {{ report.rating_comment }}{% endif %}</div>{% endif %}
+
+  <div class="card mb"><h3>Progress timeline</h3>
+    <ul class="timeline">
+      {% for u in updates %}<li class="{{ 'internal' if u.is_internal }}">
+        <strong>{{ STATUS_LABELS.get(u.new_status, 'Note') }}</strong>{% if u.is_internal %} <span class="badge">Internal note</span>{% endif %}
+        <div class="when">{{ u.created_at|dt }}{% if u.author %} &middot; {{ u.author }}{% if u.author_role != 'citizen' %} ({{ ROLE_LABELS[u.author_role] }}){% endif %}{% endif %}</div>
+        {% if u.message %}<div>{{ u.message|nl2br }}</div>{% endif %}</li>{% endfor %}
+    </ul></div>
+
+  <div class="card" id="comments"><h3>Discussion ({{ comments|length }})</h3>
+    {% for c in comments %}<div class="comment"><strong>{{ c.full_name }}</strong>{% if c.role != 'citizen' %} <span class="badge">{{ ROLE_LABELS[c.role] }}</span>{% endif %}
+      <span class="muted small"> &middot; {{ c.created_at|timeago }}</span>
+      {% if current_user and current_user.role in ['authority','admin'] and manager %}
+        <form method="post" action="{{ url_for('hide_comment', comment_id=c.id) }}" style="display:inline" data-confirm="Remove this comment?">{{ csrf() }}<button class="btn sm secondary" style="float:right">Remove</button></form>{% endif %}
+      <div>{{ c.body|nl2br }}</div></div>
+    {% else %}<p class="muted small">No comments yet.</p>{% endfor %}
+    {% if current_user %}
+    <form method="post" action="{{ url_for('add_comment', report_id=report.id) }}" class="mt">{{ csrf() }}
+      <textarea name="body" style="min-height:80px" maxlength="1000" placeholder="Add information or ask a question..." required></textarea>
+      <button class="btn sm mt">Post comment</button></form>
+    {% else %}<p class="small"><a href="{{ url_for('login', next=request.path) }}">Log in</a> to join the discussion.</p>{% endif %}
+  </div>
+</div>
+
+<aside>
+  <div class="card mb"><h3>Handling</h3>
+    <p class="small"><strong>Department:</strong> {{ report.department_name or 'Not yet routed' }}<br>
+      <strong>Officer:</strong> {{ report.assignee_name or 'Not yet assigned' }}<br>
+      {% if report.due_at %}<strong>Target date:</strong> {{ report.due_at|dt }}<br>{% endif %}
+      {% if report.resolved_at %}<strong>Resolved:</strong> {{ report.resolved_at|dt }}<br>{% endif %}
+      <strong>Reporter:</strong>
+      {% if manager or (current_user and current_user.role == 'admin') %}{{ report.reporter_user_name or report.reporter_name or 'Anonymous guest' }}{% if report.is_anonymous %} (anonymous to public){% endif %}
+        {% if report.reporter_phone %}<br>&#128222; {{ report.reporter_phone }}{% endif %}{% if report.reporter_email %}<br>&#9993; {{ report.reporter_email }}{% endif %}
+      {% elif report.is_anonymous or (not report.user_id and not report.reporter_name) %}Anonymous{% else %}{{ report.reporter_user_name or report.reporter_name }}{% endif %}</p></div>
+
+  {% if manager %}
+  <div class="card mb"><h3>Officer actions</h3>
+    {% if not report.assigned_to %}<form method="post" action="{{ url_for('officer_claim', report_id=report.id) }}" class="mb">{{ csrf() }}<button class="btn block">Take this report</button></form>{% endif %}
+    <form method="post" action="{{ url_for('officer_update_report', report_id=report.id) }}" enctype="multipart/form-data">{{ csrf() }}
+      <div class="field"><label>Status</label><select name="status"><option value="{{ report.status }}">{{ STATUS_LABELS[report.status] }} (current)</option>
+        {% for s in transitions %}<option value="{{ s }}">{{ STATUS_LABELS[s] }}</option>{% endfor %}
+        {% if current_user.role == 'admin' %}{% for k, v in STATUSES if k != report.status and k not in transitions %}<option value="{{ k }}">{{ v }}</option>{% endfor %}{% endif %}</select></div>
+      <div class="field"><label>Assign to</label><select name="assigned_to"><option value="">- no change -</option><option value="0">Unassign</option>
+        {% for o in officers %}<option value="{{ o.id }}" {{ 'selected' if o.id == report.assigned_to }}>{{ o.full_name }}</option>{% endfor %}</select></div>
+      <div class="grid g2">
+        <div class="field"><label>Priority</label><select name="priority">{% for k, v in PRIORITIES %}<option value="{{ k }}" {{ 'selected' if k == report.priority }}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Severity</label><select name="severity">{% for k, v in SEVERITIES %}<option value="{{ k }}" {{ 'selected' if k == report.severity }}>{{ v }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="field"><label>Department</label><select name="department_id"><option value="">- no change -</option>
+        {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id == report.department_id }}>{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Deadline</label><input type="datetime-local" name="due_at" value="{{ report.due_at.strftime('%Y-%m-%dT%H:%M') if report.due_at }}"></div>
+      <div class="field"><label>Message</label><textarea name="message" style="min-height:90px" maxlength="2000" placeholder="Visible to the citizen unless marked internal"></textarea></div>
+      <div class="field"><label>Resolution photos</label><input type="file" name="photos" accept="image/*" multiple></div>
+      <label class="checkbox mb"><input type="checkbox" name="internal" value="1"> Internal note (staff only, citizen is not notified)</label>
+      <button class="btn block">Save update</button>
+    </form></div>
+  {% endif %}
+
+  {% if owner %}<div class="card"><h3>Add more photos</h3>
+    <form method="post" action="{{ url_for('add_evidence', report_id=report.id) }}" enctype="multipart/form-data">{{ csrf() }}
+      <input type="file" name="photos" accept="image/*" multiple required><button class="btn sm mt">Upload</button></form></div>{% endif %}
+</aside>
+</div>
+{% endblock %}

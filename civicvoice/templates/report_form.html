@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Report a problem{% endblock %}
+{% block content %}
+<h1>Report a problem</h1>
+<p class="muted">Tell the authorities what is wrong. {% if not current_user %}You can report as a guest, or <a href="{{ url_for('login', next=url_for('report_new')) }}">log in</a> to follow your reports in one place.{% endif %}</p>
+<form method="post" enctype="multipart/form-data" class="card">
+  {{ csrf() }}
+  <div class="grid g2">
+    <div class="field"><label for="category_id">Category *</label>
+      <select name="category_id" id="category_id" required><option value="">Choose...</option>
+        {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if form.get('category_id')|string == c.id|string }}>{{ c.icon }} {{ c.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="severity">How serious is it?</label>
+      <select name="severity" id="severity">{% for k, v in SEVERITIES %}<option value="{{ k }}" {{ 'selected' if (form.get('severity') or 'medium') == k }}>{{ v }}{{ ' - danger to life' if k == 'critical' }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="grid g2">
+    <div class="field"><label for="county_id">County *</label>
+      <select name="county_id" id="county_id" required><option value="">Choose...</option>
+        {% for c in counties %}<option value="{{ c.id }}" {{ 'selected' if form.get('county_id')|string == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="village">Village / estate / ward *</label>
+      <input type="text" name="village" id="village" maxlength="100" value="{{ form.get('village','') }}"></div>
+  </div>
+  <div id="similarBox" class="similar" data-url="{{ url_for('api_similar') }}" hidden></div>
+  <div class="field"><label for="title">Short title *</label>
+    <input type="text" name="title" id="title" maxlength="200" required value="{{ form.get('title','') }}" placeholder="e.g. Burst water pipe flooding Kamau Road"></div>
+  <div class="field"><label for="description">What is happening? *</label>
+    <textarea name="description" id="description" maxlength="5000" required data-counter="descCount" placeholder="Describe what, since when, who is affected...">{{ form.get('description','') }}</textarea>
+    <div class="hint"><span id="descCount"></span></div></div>
+  <div class="field"><label for="location_text">Exact place / landmark</label>
+    <input type="text" name="location_text" maxlength="255" value="{{ form.get('location_text','') }}" placeholder="Near the market, opposite the primary school..."></div>
+  <div class="field">
+    <button type="button" class="btn secondary sm" id="geoBtn">&#128205; Use my GPS location</button>
+    <span class="hint" id="geoStatus"></span>
+    <input type="hidden" name="latitude" id="latitude" value="{{ form.get('latitude','') }}">
+    <input type="hidden" name="longitude" id="longitude" value="{{ form.get('longitude','') }}">
+  </div>
+  <div class="field"><label for="photos">Photos (up to 5, max 5 MB each)</label>
+    <input type="file" name="photos" id="photos" accept="image/png,image/jpeg,image/gif,image/webp" multiple>
+    <div class="gallery mt" id="photoPreview"></div></div>
+
+  {% if not current_user %}
+  <details class="card mb" open><summary>Your contact details (optional)</summary>
+    <p class="hint">Leave blank to report anonymously. If you add them, officers can contact you for more information.</p>
+    <div class="grid g3">
+      <div class="field"><label>Name</label><input type="text" name="reporter_name" maxlength="120" value="{{ form.get('reporter_name','') }}"></div>
+      <div class="field"><label>Phone</label><input type="tel" name="reporter_phone" maxlength="30" value="{{ form.get('reporter_phone','') }}"></div>
+      <div class="field"><label>Email</label><input type="email" name="reporter_email" maxlength="150" value="{{ form.get('reporter_email','') }}"></div>
+    </div>
+  </details>
+  {% endif %}
+  <div class="field">
+    <label class="checkbox"><input type="checkbox" name="is_anonymous" value="1" {{ 'checked' if form.get('is_anonymous') }}> Hide my name from the public and from other citizens (officers can still see it)</label>
+    <label class="checkbox"><input type="checkbox" name="keep_private" value="1" {{ 'checked' if form.get('keep_private') }}> Keep this report private (visible only to me and the authorities)</label>
+  </div>
+  <p class="hint">In danger right now? Call <strong>999</strong> or <strong>112</strong> first.</p>
+  <button class="btn lg" type="submit">Submit report</button>
+</form>
+{% endblock %}

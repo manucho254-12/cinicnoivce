@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, severity_badge with context %}
+{% block title %}Officer desk{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Officer desk</h1>
+  <div class="flex"><a class="btn" href="{{ url_for('officer_queue', status='open') }}">Open queue</a>
+    <a class="btn secondary" href="{{ url_for('officer_performance') }}">Performance</a>
+    <a class="btn secondary" href="{{ url_for('officer_export') }}">Export CSV</a></div></div>
+<p class="muted small">Covering: {{ current_user.county_id and 'your county' or 'all counties' }}{{ ' / your department' if current_user.department_id }}</p>
+<div class="grid g4 mb">
+  <div class="card stat"><div class="n">{{ stats.new_count }}</div><div class="l">New, not reviewed</div></div>
+  <div class="card stat"><div class="n">{{ stats.active }}</div><div class="l">In progress</div></div>
+  <div class="card stat bad"><div class="n">{{ stats.overdue }}</div><div class="l">Overdue</div></div>
+  <div class="card stat bad"><div class="n">{{ stats.emergencies }}</div><div class="l">Open emergencies</div></div>
+  <div class="card stat"><div class="n">{{ stats.done }}</div><div class="l">Resolved</div></div>
+  <div class="card stat"><div class="n">{{ '%.1f'|format(stats.avg_rating) if stats.avg_rating else '-' }}</div><div class="l">Average rating</div></div>
+  <div class="card stat"><div class="n">{{ '%.0f'|format(stats.avg_hours) if stats.avg_hours else '-' }}h</div><div class="l">Avg time to resolve</div></div>
+  <div class="card stat"><div class="n">{{ stats.total }}</div><div class="l">All reports</div></div>
+</div>
+<div class="card mb"><h3>Reports over the last 30 days</h3>
+  <canvas id="trendChart" class="chart" data-url="{{ url_for('api_trend') }}" data-days="30"></canvas>
+  <p class="small muted"><span style="color:#f59e0b">&#9632;</span> received &nbsp; <span style="color:#16a34a">&#9632;</span> resolved</p></div>
+<div class="grid g2">
+  <div class="card"><h3>Needs attention now</h3>
+    {% for r in urgent %}<p style="margin:.4rem 0"><a href="{{ url_for('report_detail', report_id=r.id) }}">{{ r.title }}</a> {{ severity_badge(r.severity) }}
+      {% if r.is_emergency %}<span class="badge b-urgent">EMERGENCY</span>{% endif %}<br><span class="muted small">{{ r.village }} &middot; due {{ r.due_at|dt if r.due_at else '-' }}</span></p>
+    {% else %}<p class="muted">Nothing urgent. Good work!</p>{% endfor %}</div>
+  <div class="card"><h3>Assigned to me</h3>
+    {% for r in mine %}<p style="margin:.4rem 0"><a href="{{ url_for('report_detail', report_id=r.id) }}">{{ r.title }}</a> {{ status_badge(r.status) }}<br><span class="muted small">{{ r.village }} &middot; due {{ r.due_at|dt if r.due_at else '-' }}</span></p>
+    {% else %}<p class="muted">You have no assigned reports. Pick some from the <a href="{{ url_for('officer_queue', assigned='none', status='open') }}">queue</a>.</p>{% endfor %}</div>
+  <div class="card"><h3>Hotspot villages (open)</h3>
+    {% for v in by_village %}<div class="flex between small"><span>{{ v.village }}</span><strong>{{ v.n }}</strong></div>{% else %}<p class="muted">No data.</p>{% endfor %}</div>
+  <div class="card"><h3>Top problem types</h3>
+    {% for c in by_category %}<div class="flex between small"><span>{{ c.icon }} {{ c.name }}</span><strong>{{ c.n }}</strong></div>{% else %}<p class="muted">No data.</p>{% endfor %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import report_card, filter_bar, pager with context %}
+{% block title %}Community reports{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Community reports</h1><a class="btn" href="{{ url_for('report_new') }}">+ New report</a></div>
+{{ filter_bar(counties, categories) }}
+<p class="muted small">{{ result.total }} report(s) found</p>
+<div class="grid g3">
+  {% for r in result['items'] %}{{ report_card(r, r.id in voted) }}{% else %}<p class="muted">No reports match your filters.</p>{% endfor %}
+</div>
+{{ pager(result) }}
+{% endblock %}

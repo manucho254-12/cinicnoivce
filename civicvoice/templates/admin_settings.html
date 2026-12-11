@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Site settings</h1><a class="btn secondary sm" href="{{ url_for('admin_dashboard') }}">&larr; Admin</a></div>
+<form method="post" class="card" style="max-width:640px">{{ csrf() }}
+  <div class="field"><label>Site name</label><input type="text" name="site_name" value="{{ s.get('site_name','') }}"></div>
+  <div class="field"><label>Tagline</label><input type="text" name="site_tagline" value="{{ s.get('site_tagline','') }}"></div>
+  <div class="field"><label>Contact email</label><input type="text" name="contact_email" value="{{ s.get('contact_email','') }}"></div>
+  <div class="field"><label>Footer note</label><input type="text" name="footer_note" value="{{ s.get('footer_note','') }}"></div>
+  <div class="field"><label>Auto-escalate reports this many hours after their deadline</label><input type="number" min="1" name="escalate_after_hours" value="{{ s.get('escalate_after_hours','24') }}"></div>
+  <label class="checkbox mb"><input type="checkbox" name="allow_guest_reports" value="1" {{ 'checked' if s.get('allow_guest_reports') == '1' }}> Allow guests to report without an account</label>
+  <label class="checkbox mb"><input type="checkbox" name="allow_registration" value="1" {{ 'checked' if s.get('allow_registration') == '1' }}> Allow new citizen registration</label>
+  <button class="btn">Save settings</button>
+</form>
+{% endblock %}

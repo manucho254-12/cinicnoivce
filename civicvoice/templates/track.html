@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Track a report{% endblock %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:auto">
+  <h1>Track a report</h1>
+  <p class="muted">Enter the tracking code you received when you submitted (for example <code>CV-7K3M9QXA</code>).</p>
+  <form method="post">{{ csrf() }}
+    <div class="field"><label>Tracking code</label><input type="text" name="code" required maxlength="16" placeholder="CV-XXXXXXXX" autofocus></div>
+    <button class="btn block">Track</button>
+  </form>
+</div>
+{% endblock %}

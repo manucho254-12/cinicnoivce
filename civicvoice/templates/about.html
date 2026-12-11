@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<div class="card" style="max-width:760px;margin:auto">
+  <h1>About {{ site_name }}</h1>
+  <p>{{ site_name }} connects citizens with the authorities responsible for their county or village. Anyone can report a problem, and every report is routed to the right department, given a response deadline and tracked until it is resolved.</p>
+  <h3>What you can do</h3>
+  <ul>
+    <li>Report roads, water, health, security, waste, power, school, child-protection and corruption issues.</li>
+    <li>Report as a guest, anonymously, or with an account.</li>
+    <li>Attach photos and GPS location.</li>
+    <li>Follow progress with a tracking code and get notifications.</li>
+    <li>Support other people's reports so urgent problems rise to the top.</li>
+    <li>Rate the result, or re-open a report that was not truly fixed.</li>
+  </ul>
+  <h3>Accountability</h3>
+  <p>Reports that pass their deadline are automatically escalated to administrators, and public statistics show how fast each problem type gets resolved.</p>
+  <p class="muted small">Contact: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+</div>
+{% endblock %}

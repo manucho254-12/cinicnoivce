@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Hotspots{% endblock %}
+{% block content %}
+<h1>Problem hotspots</h1>
+<p class="muted">Villages and areas with the most open reports right now (public reports only).</p>
+<div class="card table-wrap">
+  <table><thead><tr><th>#</th><th>County</th><th>Village / area</th><th>Open reports</th><th>Serious</th><th>Share</th></tr></thead>
+  <tbody>
+  {% set top = rows[0].n if rows else 1 %}
+  {% for r in rows %}<tr><td>{{ loop.index }}</td><td>{{ r.county }}</td>
+    <td><a href="{{ url_for('reports_list', village=r.village if r.village != 'Unspecified' else '', status='open') }}">{{ r.village }}</a></td>
+    <td>{{ r.n }}</td><td>{{ r.serious|int }}</td>
+    <td style="width:30%"><div class="bar"><i style="width:{{ (r.n / top * 100)|round }}%"></i></div></td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No open reports.</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}

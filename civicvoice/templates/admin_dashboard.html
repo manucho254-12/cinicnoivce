@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge with context %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Administration</h1>
+  <div class="flex"><a class="btn secondary sm" href="{{ url_for('admin_users') }}">Users</a>
+    <a class="btn secondary sm" href="{{ url_for('admin_manage', entity='counties') }}">Counties</a>
+    <a class="btn secondary sm" href="{{ url_for('admin_manage', entity='departments') }}">Departments</a>
+    <a class="btn secondary sm" href="{{ url_for('admin_manage', entity='categories') }}">Categories</a>
+    <a class="btn secondary sm" href="{{ url_for('admin_manage', entity='announcements') }}">Announcements</a>
+    <a class="btn secondary sm" href="{{ url_for('admin_manage', entity='contacts') }}">Emergency contacts</a>
+    <a class="btn secondary sm" href="{{ url_for('admin_moderation') }}">Moderation</a>
+    <a class="btn secondary sm" href="{{ url_for('admin_audit') }}">Audit log</a>
+    <a class="btn secondary sm" href="{{ url_for('admin_settings') }}">Settings</a>
+    <a class="btn sm" href="{{ url_for('admin_export') }}">Export all CSV</a></div></div>
+<div class="grid g4 mb mt">
+  <div class="card stat"><div class="n">{{ stats.total }}</div><div class="l">Reports</div></div>
+  <div class="card stat"><div class="n">{{ stats.week }}</div><div class="l">Last 7 days</div></div>
+  <div class="card stat bad"><div class="n">{{ stats.overdue }}</div><div class="l">Overdue</div></div>
+  <div class="card stat bad"><div class="n">{{ stats.unassigned }}</div><div class="l">Unassigned</div></div>
+  <div class="card stat"><div class="n">{{ stats.users }}</div><div class="l">Users</div></div>
+  <div class="card stat"><div class="n">{{ stats.officers }}</div><div class="l">Active officers</div></div>
+  <div class="card stat"><div class="n">{{ '%.1f'|format(stats.avg_rating) if stats.avg_rating else '-' }}</div><div class="l">Avg. citizen rating</div></div>
+  <div class="card stat"><div class="n">{{ '%.0f'|format(stats.avg_hours) if stats.avg_hours else '-' }}h</div><div class="l">Avg. time to resolve</div></div>
+</div>
+<div class="card mb"><h3>Trend - last 60 days</h3><canvas id="trendChart" class="chart" data-url="{{ url_for('api_trend') }}" data-days="60"></canvas>
+  <p class="small muted"><span style="color:#f59e0b">&#9632;</span> received &nbsp; <span style="color:#16a34a">&#9632;</span> resolved</p></div>
+<div class="grid g2 mb">
+  <div class="card"><h3>By county</h3>
+    {% for c in by_county %}<div class="small flex between"><span>{{ c.name }}</span><span>{{ c.done|int }}/{{ c.n }} resolved</span></div>
+      <div class="bar mb"><i style="width:{{ ((c.done|int) / c.n * 100)|round }}%"></i></div>{% else %}<p class="muted">No data.</p>{% endfor %}</div>
+  <div class="card"><h3>By department</h3>
+    {% for d in by_dept %}<div class="small flex between"><span>{{ d.name }}</span><span>{{ d.done|int }}/{{ d.n }} resolved</span></div>
+      <div class="bar mb"><i style="width:{{ ((d.done|int) / d.n * 100)|round }}%"></i></div>{% else %}<p class="muted">No data.</p>{% endfor %}</div>
+</div>
+<div class="grid g2">
+  <div class="card"><h3>By status</h3>{% for s in by_status %}<div class="flex between small"><span>{{ status_badge(s.status) }}</span><strong>{{ s.n }}</strong></div>{% endfor %}</div>
+  <div class="card"><h3>Recent activity</h3>
+    {% for a in recent_audit %}<p class="small" style="margin:.3rem 0"><strong>{{ a.action }}</strong> {{ a.details or '' }}<br><span class="muted">{{ a.full_name or 'system' }} &middot; {{ a.created_at|timeago }}</span></p>{% endfor %}
+    <a class="small" href="{{ url_for('admin_audit') }}">Full log &rarr;</a></div>
+</div>
+{% endblock %}

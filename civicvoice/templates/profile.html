@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<h1>My profile</h1>
+<div class="grid g2">
+  <div class="card"><h3>Details</h3>
+    <form method="post">{{ csrf() }}<input type="hidden" name="action" value="details">
+      <div class="field"><label>Full name</label><input type="text" name="full_name" value="{{ me.full_name }}" required></div>
+      <div class="field"><label>Email</label><input type="email" value="{{ me.email }}" disabled></div>
+      <div class="field"><label>Phone</label><input type="tel" name="phone" value="{{ me.phone or '' }}"></div>
+      {% if me.role == 'citizen' %}
+      <div class="grid g2">
+        <div class="field"><label>County</label><select name="county_id"><option value="">-</option>{% for c in counties %}<option value="{{ c.id }}" {{ 'selected' if c.id == me.county_id }}>{{ c.name }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Village</label><input type="text" name="village" value="{{ me.village or '' }}"></div>
+      </div>{% endif %}
+      <button class="btn">Save</button>
+    </form>
+    <p class="small muted mt">Role: {{ ROLE_LABELS[me.role] }} &middot; Member since {{ me.created_at|dt('%d %b %Y') }}<br>
+      {{ stats.reports }} reports &middot; {{ stats.votes }} upvotes given &middot; {{ stats.comments }} comments</p></div>
+  <div class="card"><h3>Change password</h3>
+    <form method="post">{{ csrf() }}<input type="hidden" name="action" value="password">
+      <div class="field"><label>Current password</label><input type="password" name="current_password" required></div>
+      <div class="field"><label>New password</label><input type="password" name="new_password" required minlength="8"></div>
+      <div class="field"><label>Confirm new password</label><input type="password" name="confirm_password" required></div>
+      <button class="btn">Change password</button>
+    </form></div>
+</div>
+{% endblock %}

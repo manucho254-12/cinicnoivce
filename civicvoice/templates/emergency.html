@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Emergency contacts{% endblock %}
+{% block content %}
+<h1>Emergency contacts</h1>
+<div class="alert alert-warning mb"><span>If someone is in immediate danger, call the emergency number first, then file a report.</span></div>
+<div class="grid g3">
+  {% for c in contacts %}<div class="card"><h3>{{ c.name }}</h3>
+    <div class="code-box" style="font-size:1.5rem">{{ c.phone }}</div>
+    <p class="muted small mt">{{ c.description }}{% if c.county_name %} ({{ c.county_name }}){% endif %}</p></div>
+  {% else %}<p class="muted">No contacts listed.</p>{% endfor %}
+</div>
+{% endblock %}

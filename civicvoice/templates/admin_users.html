@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, pager with context %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Users</h1><a class="btn secondary sm" href="{{ url_for('admin_dashboard') }}">&larr; Admin</a></div>
+<form method="get" class="card mb"><div class="filters">
+  <div><label>Search</label><input type="text" name="q" value="{{ request.args.get('q','') }}" placeholder="Name, email, phone"></div>
+  <div><label>Role</label><select name="role"><option value="">All</option>{% for k, v in [('citizen','Citizen'),('authority','Authority'),('admin','Admin')] %}<option value="{{ k }}" {{ 'selected' if request.args.get('role') == k }}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="flex"><button class="btn">Filter</button></div></div></form>
+
+<details class="card mb"><summary>+ Add a user (officer, admin or citizen)</summary>
+  <form method="post" action="{{ url_for('admin_user_save') }}" class="mt">{{ csrf() }}
+    {% include "_user_fields.html" %}
+    <div class="field"><label>Password</label><input type="password" name="password" required minlength="8"></div>
+    <button class="btn">Create user</button></form></details>
+
+<div class="card table-wrap"><table>
+  <thead><tr><th>Name</th><th>Role</th><th>Coverage</th><th>Reports</th><th>Last login</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for u in result['items'] %}
+    <tr><td><strong>{{ u.full_name }}</strong><br><span class="muted small">{{ u.email }}{% if u.phone %} &middot; {{ u.phone }}{% endif %}</span></td>
+      <td>{{ ROLE_LABELS[u.role] }}</td>
+      <td class="small">{{ u.county_name or 'All' if u.role != 'citizen' else (u.county_name or '-') }}{% if u.department_name %}<br>{{ u.department_name }}{% endif %}</td>
+      <td>{{ u.report_count }}</td><td class="small">{{ u.last_login|timeago if u.last_login else 'never' }}</td>
+      <td>{% if u.is_active %}<span class="badge b-resolved">Active</span>{% else %}<span class="badge b-rejected">Disabled</span>{% endif %}</td>
+      <td><details><summary class="small">Edit</summary>
+        <form method="post" action="{{ url_for('admin_user_save') }}" style="min-width:280px">{{ csrf() }}<input type="hidden" name="id" value="{{ u.id }}">
+          {% set form_user = u %}{% include "_user_fields.html" %}
+          <div class="field"><label>New password (optional)</label><input type="password" name="password"></div>
+          <button class="btn sm">Save</button></form>
+        {% if u.id != current_user.id %}<form method="post" action="{{ url_for('admin_user_toggle', user_id=u.id) }}" class="mt" data-confirm="Change this account's status?">{{ csrf() }}
+          <button class="btn sm {{ 'danger' if u.is_active else 'success' }}">{{ 'Deactivate' if u.is_active else 'Activate' }}</button></form>{% endif %}
+      </details></td></tr>
+  {% else %}<tr><td colspan="7" class="muted">No users.</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(result) }}
+{% endblock %}

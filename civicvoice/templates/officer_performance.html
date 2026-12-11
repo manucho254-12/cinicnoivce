@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Officer performance{% endblock %}
+{% block content %}
+<h1>Officer performance</h1>
+<div class="card table-wrap"><table>
+  <thead><tr><th>Officer</th><th>Handled</th><th>Resolved</th><th>Active</th><th>Avg. rating</th><th>Avg. hours to resolve</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{{ r.full_name }}</td><td>{{ r.handled }}</td><td>{{ r.resolved|int }}</td><td>{{ r.active|int }}</td>
+    <td>{{ '%.1f'|format(r.avg_rating) if r.avg_rating else '-' }}</td><td>{{ '%.0f'|format(r.avg_hours) if r.avg_hours else '-' }}</td></tr>
+  {% else %}<tr><td colspan="6" class="muted">No data.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
